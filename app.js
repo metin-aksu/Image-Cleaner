@@ -398,18 +398,66 @@ class ImageCleaner {
       return;
     }
 
-    let result;
+    try {
+      // Prepare data for backend
+      const imageCanvas = document.createElement('canvas');
+      imageCanvas.width = this.imageCanvas.width;
+      imageCanvas.height = this.imageCanvas.height;
+      const imageCtx = imageCanvas.getContext('2d');
+      imageCtx.putImageData(this.originalImageData, 0, 0);
+      const imageBase64 = imageCanvas.toDataURL('image/png').split(',')[1];
 
-    // For now, immediately use demo mode or placeholder logic
-    // The user will integrate backend logic later
-    await this.delay(1500);
-    result = this.applyDemoInpainting(maskData);
+      // Prepare mask
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = this.maskCanvas.width;
+      maskCanvas.height = this.maskCanvas.height;
+      const maskCtx = maskCanvas.getContext('2d');
 
-    // Show result
-    this.displayResult(result);
+      // Create binary mask: white for masked areas, black for keep
+      const binaryMask = maskCtx.createImageData(maskData.width, maskData.height);
+      for (let i = 0; i < maskData.data.length; i += 4) {
+        const isMasked = maskData.data[i + 3] > 50;
+        binaryMask.data[i] = isMasked ? 255 : 0;
+        binaryMask.data[i + 1] = isMasked ? 255 : 0;
+        binaryMask.data[i + 2] = isMasked ? 255 : 0;
+        binaryMask.data[i + 3] = 255;
+      }
+      maskCtx.putImageData(binaryMask, 0, 0);
+      const maskBase64 = maskCanvas.toDataURL('image/png').split(',')[1];
 
-    this.processingOverlay.classList.remove('active');
-    this.showResult();
+      // Call our PHP backend
+      const response = await fetch('image.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: imageBase64, mask: maskBase64 })
+      });
+
+      if (!response.ok) {
+        // Try to parse error message if possible
+        let errorMessage = 'Sunucu hatası';
+        try {
+          const err = await response.json();
+          errorMessage = err.error || errorMessage;
+        } catch (e) { }
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      if (!data.resultImage) {
+        throw new Error('API görüntü verisi döndürmedi.');
+      }
+
+      const resultUrl = `data:image/png;base64,${data.resultImage}`;
+
+      this.displayResult(resultUrl);
+      this.showResult();
+
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Hata oluştu: ' + error.message);
+    } finally {
+      this.processingOverlay.classList.remove('active');
+    }
   }
 
   async processWithGemini(maskData) {
