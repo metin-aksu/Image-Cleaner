@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI destekli resim temizleme aracı - İstenmeyen nesneleri resimlerden kolayca kaldırın">
+    <title>Image Cleaner - AI Resim Temizleme</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5l6.74-6.76z" />
+                        <line x1="16" y1="8" x2="2" y2="22" />
+                        <line x1="17.5" y1="15" x2="9" y2="15" />
+                    </svg>
+                </div>
+                <span class="logo-text">Image Cleaner</span>
+                <span class="badge">DEMO</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-ghost" id="helpBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                    Nasıl Kullanılır?
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section (shown when no image) -->
+            <section class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17,8 12,3 7,8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                    </div>
+                    <h2 class="upload-title">Resminizi Sürükleyip Bırakın</h2>
+                    <p class="upload-subtitle">veya dosya seçmek için tıklayın</p>
+                    <p class="upload-formats">PNG, JPG, WEBP desteklenir</p>
+                    <input type="file" id="fileInput" accept="image/*" hidden>
+                </div>
+            </section>
+
+            <!-- Editor Section (shown when image loaded) -->
+            <section class="editor-section" id="editorSection" style="display: none;">
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <div class="toolbar-group">
+                        <button class="tool-btn active" id="brushTool" title="Fırça Aracı">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                                <path d="M2 2l7.586 7.586" />
+                                <circle cx="11" cy="11" r="2" />
+                            </svg>
+                        </button>
+                        <button class="tool-btn" id="eraserTool" title="Silgi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M20 20H7L3 16a1 1 0 0 1 0-1.41l10-10a1 1 0 0 1 1.41 0l7 7a1 1 0 0 1 0 1.41L16.5 18" />
+                                <path d="M6.5 13.5L13.5 6.5" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="toolbar-divider"></div>
+
+                    <div class="toolbar-group">
+                        <div class="brush-size-control">
+                            <label>Fırça:</label>
+                            <input type="range" id="brushSize" min="5" max="100" value="30">
+                            <span id="brushSizeValue">30px</span>
+                        </div>
+                    </div>
+
+                    <div class="toolbar-divider"></div>
+
+                    <div class="toolbar-group">
+                        <button class="tool-btn" id="undoBtn" title="Geri Al">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 7v6h6" />
+                                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                            </svg>
+                        </button>
+                        <button class="tool-btn" id="clearMaskBtn" title="Maskeyi Temizle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18" />
+                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="toolbar-divider"></div>
+
+                    <!-- Zoom Controls in Toolbar -->
+                    <div class="toolbar-group zoom-toolbar-group">
+                        <button class="tool-btn" id="zoomOut" title="Uzaklaştır">−</button>
+                        <span class="zoom-level-display" id="zoomLevel">100%</span>
+                        <button class="tool-btn" id="zoomIn" title="Yakınlaştır">+</button>
+                        <button class="tool-btn zoom-fit-btn" id="zoomFit" title="Sığdır">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="toolbar-spacer"></div>
+
+                    <div class="toolbar-group">
+                        <button class="btn btn-secondary" id="newImageBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                <circle cx="8.5" cy="8.5" r="1.5" />
+                                <polyline points="21,15 16,10 5,21" />
+                            </svg>
+                            Yeni Resim
+                        </button>
+                        <button class="btn btn-primary" id="cleanBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />
+                            </svg>
+                            Temizle
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Container -->
+                <div class="canvas-container" id="canvasContainer">
+                    <div class="canvas-wrapper" id="canvasWrapper">
+                        <canvas id="imageCanvas"></canvas>
+                        <canvas id="maskCanvas"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Result Section -->
+            <section class="result-section" id="resultSection" style="display: none;">
+                <div class="result-container">
+                    <div class="result-header">
+                        <h2>✨ Temizleme Tamamlandı!</h2>
+                        <p>Sonucu beğendiniz mi?</p>
+                    </div>
+                    <div class="result-preview">
+                        <div class="comparison-slider" id="comparisonSlider">
+                            <div class="comparison-image before" id="beforeImage">
+                                <span class="comparison-label">Önce</span>
+                            </div>
+                            <div class="comparison-image after" id="afterImage">
+                                <span class="comparison-label">Sonra</span>
+                            </div>
+                            <div class="comparison-handle" id="comparisonHandle">
+                                <div class="handle-line"></div>
+                                <div class="handle-circle">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="15,18 9,12 15,6" />
+                                        <polyline points="9,18 15,12 9,6" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-actions">
+                        <button class="btn btn-secondary" id="backToEditBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="19" y1="12" x2="5" y2="12" />
+                                <polyline points="12,19 5,12 12,5" />
+                            </svg>
+                            Düzenlemeye Dön
+                        </button>
+                        <button class="btn btn-primary" id="downloadBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7,10 12,15 17,10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            İndir
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Processing Overlay -->
+        <div class="processing-overlay" id="processingOverlay">
+            <div class="processing-content">
+                <div class="processing-spinner">
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                </div>
+                <h3>Resim Temizleniyor...</h3>
+                <p>Bu işlem birkaç saniye sürebilir</p>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div class="modal-overlay" id="helpModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2>Nasıl Kullanılır?</h2>
+                    <button class="modal-close" id="closeHelpModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="help-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h4>Resim Yükleyin</h4>
+                            <p>Düzenlemek istediğiniz resmi sürükleyip bırakın veya dosya seçin.</p>
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h4>Alanları İşaretleyin</h4>
+                            <p>Fırça aracıyla kaldırmak istediğiniz nesnelerin üzerini boyayın.</p>
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h4>Temizle</h4>
+                            <p>"Temizle" butonuna tıklayın ve sonucu görün!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+    <!-- Brush Cursor (outside app-container to avoid transform issues) -->
+    <div class="brush-cursor" id="brushCursor"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
